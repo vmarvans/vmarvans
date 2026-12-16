@@ -1,66 +1,30 @@
-<p align="center">
-  <a href="https://www.gitskins.com/github-profile-readme-generator?utm_source=github_readme&amp;utm_medium=readme&amp;utm_campaign=header_image&amp;utm_content=vmarvans"><img src="https://www.gitskins.com/api/section/hero?username=vmarvans&theme=neon&avatar=https%3A%2F%2Favatars.githubusercontent.com%2Fu%2F40216025%3Fu%3Df1b3827050338510a393d1bc4e04f0944da704ba%26v%3D4" alt="vmarvans hero visual" /></a>
-</p>
+<img src="./assets/hero.svg" width="100%" alt="Marvan Alawi. I build backends, then I try to break into them. Backend developer focused on web application security." />
 
-<p align="center"><b>Marvan Alawi</b> · Backend or systems engineer<br/><sub>Building in public on GitHub.</sub></p>
+I'm a backend developer in Turkey, working mostly with ASP.NET Core. Security is the other half of what I do: I practise on both the red team and blue team side, and I like to know how something works from the ground up before I reach for a tool.
 
-<p align="center"><a href="https://github.com/vmarvans">GitHub</a></p>
+### What I build, and how I attack it
 
-<details open>
-<summary><b>📌 Top projects</b></summary>
-<br/>
+<img src="./assets/stack.svg" width="100%" alt="My stack as a request path: Cloudflare, ASP.NET Core, then MSSQL, Redis, RabbitMQ and Elasticsearch. Burp Suite and Kali Linux attack the application, and an intrusion detection model watches the traffic." />
 
-<p align="center">
-  <img src="https://www.gitskins.com/api/section/projects?username=vmarvans&theme=neon&avatar=https%3A%2F%2Favatars.githubusercontent.com%2Fu%2F40216025%3Fu%3Df1b3827050338510a393d1bc4e04f0944da704ba%26v%3D4" alt="vmarvans projects visual" />
-</p>
+### Projects
 
-- [Password-Generator](https://github.com/vmarvans/Password-Generator) · ★ 1 — A simple and customizable Python script to generate secure, random passwords using letters, numbers,
-- [ChordTeacher](https://github.com/vmarvans/ChordTeacher) · ★ 0 — Bu proje sayesinde öğrenmek istediğiniz gitar akorlarını canlı bir görüntü işleme teknolojisi sayesi
-- [MMS_Mail_Sender](https://github.com/vmarvans/MMS_Mail_Sender) · ★ 0 — &quot;mails.txt&quot; Dosyasında her satırda yazılmış olan mailleri algılayıp istenen maili tüm listeye gönder
-- [Simple_Mac_Changer](https://github.com/vmarvans/Simple_Mac_Changer) · ★ 0 —  Introducing SMC, a straightforward MAC changer tool for Linux. Simplify MAC address modification on
+| Project | What it does |
+| :-- | :-- |
+| [**Simple_Mac_Changer**](https://github.com/vmarvans/Simple_Mac_Changer) | Changes the MAC address of a network interface on Linux, to a random value or one you choose. |
+| [**Password-Generator**](https://github.com/vmarvans/Password-Generator) | Python script that generates random passwords with the length and characters you pick. |
+| [**ChordTeacher**](https://github.com/vmarvans/ChordTeacher) | Teaches guitar chords live, using real-time image processing. |
+| [**MMS_Mail_Sender**](https://github.com/vmarvans/MMS_Mail_Sender) | Sends one email to every address in a text file, pausing between messages. |
 
-</details>
+### Right now
 
-<details>
-<summary><b>🧰 Stack</b></summary>
-<br/>
+- **Building** a lightweight intrusion detection model for resource-constrained IoT devices, my graduation project
+- **Writing** a web security series on Medium, including path traversal and HTML injection
+- **Training** on TryHackMe, with BSCP and CPTS as the certifications I'm aiming for
 
-<p align="center">
-  <img src="https://www.gitskins.com/api/section/stack?username=vmarvans&theme=neon&avatar=https%3A%2F%2Favatars.githubusercontent.com%2Fu%2F40216025%3Fu%3Df1b3827050338510a393d1bc4e04f0944da704ba%26v%3D4" alt="vmarvans stack visual" />
-</p>
+<!--
+Add your links: replace the three addresses, then delete this line and the two comment markers.
 
-</details>
+### Find me
 
-<details>
-<summary><b>📊 By the numbers</b></summary>
-<br/>
-
-<b>4</b> public repositories, <b>1</b> stars, <b>1</b> contributions in the last year, a longest streak of <b>1</b> days and <b>2</b> followers.
-
-<p align="center">
-  <img src="https://www.gitskins.com/api/section/stats?username=vmarvans&theme=neon&avatar=https%3A%2F%2Favatars.githubusercontent.com%2Fu%2F40216025%3Fu%3Df1b3827050338510a393d1bc4e04f0944da704ba%26v%3D4" alt="vmarvans stats visual" />
-</p>
-
-</details>
-
-<details>
-<summary><b>🟩 Activity</b></summary>
-<br/>
-
-<p align="center">
-  <img src="https://www.gitskins.com/api/section/heatmap?username=vmarvans&theme=neon" alt="vmarvans contribution activity" />
-</p>
-
-</details>
-
-<details>
-<summary><b>👋 Say hello</b></summary>
-<br/>
-
-<p align="center">
-  <img src="https://www.gitskins.com/api/section/social?username=vmarvans&theme=neon&avatar=https%3A%2F%2Favatars.githubusercontent.com%2Fu%2F40216025%3Fu%3Df1b3827050338510a393d1bc4e04f0944da704ba%26v%3D4" alt="vmarvans social visual" />
-</p>
-
-</details>
-
-<p align="center"><sub>Marvan Alawi · Everything hub generated with <a href="https://www.gitskins.com/github-profile-readme-generator?utm_source=github_readme&amp;utm_medium=readme&amp;utm_campaign=footer&amp;utm_content=vmarvans">GitSkins</a></sub></p>
+[Medium](https://medium.com/@YOUR_NAME) | [TryHackMe](https://tryhackme.com/p/YOUR_NAME) | [LinkedIn](https://www.linkedin.com/in/YOUR_NAME)
+-->

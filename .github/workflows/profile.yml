@@ -1,0 +1,128 @@
+name: Profile
+
+on:
+  push:
+    paths: ['.github/workflows/profile.yml', 'assets/**']
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Draw panels
+        shell: python
+        env:
+          TOKEN: ${{ github.token }}
+          LOGIN: ${{ github.repository_owner }}
+        run: |
+          import datetime, json, os, urllib.request
+          from html import escape
+          from pathlib import Path
+
+          BG, PANEL, TEXT, MUTED, VIOLET = '#160B22', '#201031', '#F0E8FA', '#B3A2CB', '#B07CFF'
+          LEVELS = {'NONE': '#36224E', 'FIRST_QUARTILE': '#5F3D94', 'SECOND_QUARTILE': '#8A5AD0',
+                    'THIRD_QUARTILE': '#B98CFF', 'FOURTH_QUARTILE': '#FF4163'}
+          OUT = Path('assets')
+          OUT.mkdir(exist_ok=True)
+
+          def text(x, y, s, size=18, color=TEXT, bold=False):
+              weight = ' font-weight="700"' if bold else ''
+              return f'<text x="{x}" y="{y}" font-size="{size}" fill="{color}"{weight}>{escape(s)}</text>'
+
+          def save(name, height, bg, body, last=False):
+              if last:
+                  shape = f'M0 0H840V{height - 10}a10 10 0 0 1-10 10H10a10 10 0 0 1-10-10Z'
+              else:
+                  shape = f'M0 0H840V{height}H0Z'
+              (OUT / f'{name}.svg').write_text(
+                  f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 {height}" '
+                  f'font-family="Segoe UI,Helvetica,Arial,sans-serif">'
+                  f'<path d="{shape}" fill="{bg}"/>{body}</svg>', encoding='utf-8')
+
+          # Square the corners of the two existing images so the panels join up
+          for name in ('hero', 'stack'):
+              f = OUT / f'{name}.svg'
+              if f.exists():
+                  s = f.read_text(encoding='utf-8')
+                  s = s.replace('V490a10 10 0 0 1-10 10H10a10 10 0 0 1-10-10Z', 'V500H0Z')
+                  s = s.replace('I build backends, then I try to break into them.', 'I learn how web apps are built, then how they break.')
+                  s = s.replace('Backend developer, ASP.NET Core', 'Cybersecurity, red and blue team')
+                  if name == 'stack':
+                      s = s.replace('height="410" rx="10"', 'height="410"')
+                  f.write_text(s, encoding='utf-8')
+
+          # About
+          about = ['My field is cybersecurity. I practise on both the red team and blue team',
+                   'side, and web application security is my main focus. I also build backends',
+                   'with ASP.NET Core, so I know an application from the inside before I',
+                   'attack it.']
+          body = ''.join(text(38, 52 + i * 29, s, 19) for i, s in enumerate(about))
+          body += text(38, 212, 'What I build, and how I attack it', 26, bold=True)
+          save('about', 226, BG, body)
+
+          # Projects
+          projects = [('Simple_Mac_Changer', 'Changes the MAC address of a Linux network interface'),
+                      ('Password-Generator', 'Generates random passwords to the length you pick'),
+                      ('ChordTeacher', 'Teaches guitar chords live with image processing'),
+                      ('MMS_Mail_Sender', 'Emails a list of addresses, pausing between messages')]
+          save('projects', 70, PANEL, text(38, 52, 'Projects', 26, bold=True))
+          for i, (name, what) in enumerate(projects, 1):
+              line = '<path d="M38 .5H802" stroke="#4A2D6B"/>' if i > 1 else ''
+              save(f'project-{i}', 58, PANEL, line + text(38, 36, name, 19, VIOLET, True) + text(290, 36, what))
+
+          # Right now
+          now = [('Building', 'A lightweight intrusion detection model for IoT, my graduation project'),
+                 ('Writing', 'A web security series on Medium, including path traversal'),
+                 ('Training', 'On TryHackMe, aiming for the BSCP and CPTS certifications')]
+          body = text(38, 56, 'Right now', 26, bold=True)
+          for i, (k, v) in enumerate(now):
+              body += text(38, 98 + i * 36, k, 18, VIOLET, True) + text(150, 98 + i * 36, v)
+          save('now', 200, BG, body)
+
+          # Contributions
+          query = ('query($login:String!){user(login:$login){contributionsCollection{contributionCalendar{'
+                   'totalContributions weeks{contributionDays{contributionCount contributionLevel date weekday}}}}}}')
+          req = urllib.request.Request(
+              'https://api.github.com/graphql',
+              data=json.dumps({'query': query, 'variables': {'login': os.environ['LOGIN']}}).encode(),
+              headers={'Authorization': 'bearer ' + os.environ['TOKEN'], 'User-Agent': 'profile'})
+          with urllib.request.urlopen(req, timeout=30) as r:
+              cal = json.load(r)['data']['user']['contributionsCollection']['contributionCalendar']
+
+          total = cal['totalContributions']
+          body = text(38, 56, 'Contributions', 26, bold=True)
+          body += text(38, 86, f'{total:,} in the last year', 17, MUTED)
+          month, last_x = None, -99
+          for w, week in enumerate(cal['weeks']):
+              x = 38 + w * 14.5
+              first = datetime.date.fromisoformat(week['contributionDays'][0]['date'])
+              if first.month != month:
+                  if month is not None and x - last_x > 30 and x < 785:
+                      body += text(f'{x:g}', 120, first.strftime('%b'), 14, MUTED)
+                      last_x = x
+                  month = first.month
+              for d in week['contributionDays']:
+                  body += (f'<rect x="{x:g}" y="{130 + d["weekday"] * 14.5:g}" width="11.5" height="11.5" rx="2" '
+                           f'fill="{LEVELS[d["contributionLevel"]]}"><title>{d["date"]}: {d["contributionCount"]}</title></rect>')
+          body += text(38, 262, 'Less', 14, MUTED)
+          for i, c in enumerate(LEVELS.values()):
+              body += f'<rect x="{76 + i * 16}" y="251" width="11.5" height="11.5" rx="2" fill="{c}"/>'
+          body += text(162, 262, 'More', 14, MUTED)
+          save('contributions', 290, PANEL, body, last=True)
+
+      - name: Save changes
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets
+          git diff --cached --quiet && exit 0
+          git commit -m 'Update profile panels'
+          git pull --rebase
+          git push

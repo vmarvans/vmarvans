@@ -1,30 +1,12 @@
-<img src="./assets/hero.svg" width="100%" alt="Marvan Alawi. I build backends, then I try to break into them. Backend developer focused on web application security." />
-
-I'm a backend developer in Turkey, working mostly with ASP.NET Core. Security is the other half of what I do: I practise on both the red team and blue team side, and I like to know how something works from the ground up before I reach for a tool.
-
-### What I build, and how I attack it
-
-<img src="./assets/stack.svg" width="100%" alt="My stack as a request path: Cloudflare, ASP.NET Core, then MSSQL, Redis, RabbitMQ and Elasticsearch. Burp Suite and Kali Linux attack the application, and an intrusion detection model watches the traffic." />
-
-### Projects
-
-| Project | What it does |
-| :-- | :-- |
-| [**Simple_Mac_Changer**](https://github.com/vmarvans/Simple_Mac_Changer) | Changes the MAC address of a network interface on Linux, to a random value or one you choose. |
-| [**Password-Generator**](https://github.com/vmarvans/Password-Generator) | Python script that generates random passwords with the length and characters you pick. |
-| [**ChordTeacher**](https://github.com/vmarvans/ChordTeacher) | Teaches guitar chords live, using real-time image processing. |
-| [**MMS_Mail_Sender**](https://github.com/vmarvans/MMS_Mail_Sender) | Sends one email to every address in a text file, pausing between messages. |
-
-### Right now
-
-- **Building** a lightweight intrusion detection model for resource-constrained IoT devices, my graduation project
-- **Writing** a web security series on Medium, including path traversal and HTML injection
-- **Training** on TryHackMe, with BSCP and CPTS as the certifications I'm aiming for
-
-<!--
-Add your links: replace the three addresses, then delete this line and the two comment markers.
-
-### Find me
-
-[Medium](https://medium.com/@YOUR_NAME) | [TryHackMe](https://tryhackme.com/p/YOUR_NAME) | [LinkedIn](https://www.linkedin.com/in/YOUR_NAME)
--->
+<p>
+<img align="top" src="./assets/hero.svg" width="100%" alt="Marvan Alawi, cybersecurity. I learn how web apps are built, then how they break." />
+<img align="top" src="./assets/about.svg" width="100%" alt="My field is cybersecurity, red team and blue team, with a focus on web application security. I also build backends with ASP.NET Core." />
+<img align="top" src="./assets/stack.svg" width="100%" alt="My stack: Cloudflare, ASP.NET Core, MSSQL, Redis, RabbitMQ and Elasticsearch, attacked with Burp Suite and Kali Linux and watched by an intrusion detection model." />
+<img align="top" src="./assets/projects.svg" width="100%" alt="Projects" />
+<a href="https://github.com/vmarvans/Simple_Mac_Changer"><img align="top" src="./assets/project-1.svg" width="100%" alt="Simple_Mac_Changer: changes the MAC address of a Linux network interface" /></a>
+<a href="https://github.com/vmarvans/Password-Generator"><img align="top" src="./assets/project-2.svg" width="100%" alt="Password-Generator: generates random passwords to the length you pick" /></a>
+<a href="https://github.com/vmarvans/ChordTeacher"><img align="top" src="./assets/project-3.svg" width="100%" alt="ChordTeacher: teaches guitar chords live with image processing" /></a>
+<a href="https://github.com/vmarvans/MMS_Mail_Sender"><img align="top" src="./assets/project-4.svg" width="100%" alt="MMS_Mail_Sender: emails a list of addresses, pausing between messages" /></a>
+<img align="top" src="./assets/now.svg" width="100%" alt="Right now: building an IoT intrusion detection model, writing a web security series on Medium, training on TryHackMe." />
+<img align="top" src="./assets/contributions.svg" width="100%" alt="My GitHub contributions in the last year" />
+</p>

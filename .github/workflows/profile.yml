@@ -2,127 +2,224 @@ name: Profile
 
 on:
   push:
-    paths: ['.github/workflows/profile.yml', 'assets/**']
+    paths: ['.github/workflows/profile.yml']
   schedule:
     - cron: '17 3 * * *'
+  issues:
+    types: [opened]
   workflow_dispatch:
 
 permissions:
   contents: write
+  issues: write
+
+concurrency: profile
 
 jobs:
   draw:
+    if: github.event_name != 'issues' || startsWith(github.event.issue.title, 'flag{')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
 
-      - name: Draw panels
+      - name: Draw profile
         shell: python
         env:
           TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
           LOGIN: ${{ github.repository_owner }}
+          ISSUE: ${{ github.event.issue.number }}
+          GUESS: ${{ github.event.issue.title }}
+          PLAYER: ${{ github.event.issue.user.login }}
         run: |
           import datetime, json, os, urllib.request
           from html import escape
           from pathlib import Path
 
-          BG, PANEL, TEXT, MUTED, VIOLET = '#160B22', '#201031', '#F0E8FA', '#B3A2CB', '#B07CFF'
-          LEVELS = {'NONE': '#36224E', 'FIRST_QUARTILE': '#5F3D94', 'SECOND_QUARTILE': '#8A5AD0',
-                    'THIRD_QUARTILE': '#B98CFF', 'FOURTH_QUARTILE': '#FF4163'}
+          BG, DIM, LINE, TEXT, MUTED = '#0D1117', '#262C38', '#262C38', '#ECE6F5', '#9A94A8'
+          VIOLET, RED = '#A371F7', '#FF3B5C'
+          FLAG = bytes.fromhex('666c61677b695f726561645f7468655f6865787d').decode()
+          env = os.environ
           OUT = Path('assets')
           OUT.mkdir(exist_ok=True)
 
-          def text(x, y, s, size=18, color=TEXT, bold=False):
-              weight = ' font-weight="700"' if bold else ''
-              return f'<text x="{x}" y="{y}" font-size="{size}" fill="{color}"{weight}>{escape(s)}</text>'
+          # ---------- Edit your details here ----------
+          TAGLINE = 'Cybersecurity. Red team, blue team, web application security.'
+          ABOUT = [('role', 'Cybersecurity, red and blue team'),
+                   ('focus', 'Web application security'),
+                   ('building', 'Intrusion detection for IoT devices, my graduation project'),
+                   ('writing', 'A web security series on Medium'),
+                   ('training', 'TryHackMe, aiming for BSCP and CPTS'),
+                   ('based in', 'Turkey')]
+          # port, service, version, colour
+          PORTS = [('80', 'web-attacks', 'Path traversal, HTML injection', RED),
+                   ('443', 'red-team', 'Burp Suite, Kali Linux, bWAPP', RED),
+                   ('514', 'blue-team', 'Intrusion detection, machine learning', VIOLET),
+                   ('1433', 'mssql', 'Entity Framework Core', TEXT),
+                   ('5000', 'backend', 'ASP.NET Core, C#, Clean Architecture', TEXT),
+                   ('5672', 'rabbitmq', 'Messaging', TEXT),
+                   ('6379', 'redis', 'Caching', TEXT),
+                   ('9200', 'elasticsearch', 'Search', TEXT)]
+          PROJECTS = [('Simple_Mac_Changer', 'Changes the MAC address of a Linux interface'),
+                      ('Password-Generator', 'Generates random passwords to your length'),
+                      ('ChordTeacher', 'Teaches guitar chords with live image processing'),
+                      ('MMS_Mail_Sender', 'Emails a list, pausing between messages')]
+          # --------------------------------------------
 
-          def save(name, height, bg, body, last=False):
-              if last:
-                  shape = f'M0 0H840V{height - 10}a10 10 0 0 1-10 10H10a10 10 0 0 1-10-10Z'
-              else:
-                  shape = f'M0 0H840V{height}H0Z'
+          def api(path, data, method='POST'):
+              req = urllib.request.Request('https://api.github.com/' + path, json.dumps(data).encode(), method=method,
+                                           headers={'Authorization': 'Bearer ' + env['TOKEN'], 'User-Agent': 'profile'})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  return json.load(r)
+
+          def text(x, y, s, color=TEXT, size=17, extra=''):
+              return f'<text x="{x}" y="{y}" font-size="{size}" fill="{color}" {extra}>{escape(str(s))}</text>'
+
+          def save(name, height, body, css=''):
               (OUT / f'{name}.svg').write_text(
-                  f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 {height}" '
-                  f'font-family="Segoe UI,Helvetica,Arial,sans-serif">'
-                  f'<path d="{shape}" fill="{bg}"/>{body}</svg>', encoding='utf-8')
+                  f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 {height}" font-family="Consolas,Menlo,monospace">'
+                  f'<style>{css}@media(prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style>'
+                  f'<rect width="840" height="{height}" fill="{BG}"/>{body}</svg>', encoding='utf-8')
 
-          # Square the corners of the two existing images so the panels join up
-          for name in ('hero', 'stack'):
-              f = OUT / f'{name}.svg'
-              if f.exists():
-                  s = f.read_text(encoding='utf-8')
-                  s = s.replace('V490a10 10 0 0 1-10 10H10a10 10 0 0 1-10-10Z', 'V500H0Z')
-                  s = s.replace('I build backends, then I try to break into them.', 'I learn how web apps are built, then how they break.')
-                  s = s.replace('Backend developer, ASP.NET Core', 'Cybersecurity, red and blue team')
-                  if name == 'stack':
-                      s = s.replace('height="410" rx="10"', 'height="410"')
-                  f.write_text(s, encoding='utf-8')
+          # Hero: a hex dump whose lit bytes draw the name and whose red bytes hide the flag
+          FONT = {'M': '10001 11011 10101 10101 10001 10001 10001', 'A': '01110 10001 10001 11111 10001 10001 10001',
+                  'R': '11110 10001 10001 11110 10100 10010 10001', 'V': '10001 10001 10001 10001 10001 01010 00100',
+                  'N': '10001 11001 10101 10011 10001 10001 10001', 'L': '10000 10000 10000 10000 10000 10000 11111',
+                  'W': '10001 10001 10001 10101 10101 11011 10001', 'I': '11111 00100 00100 00100 00100 00100 11111'}
+          COLS, ROWS, CW, CH = 37, 17, 22.5, 20
+          lit = []
+          for word, top in (('MARVAN', 1), ('ALAWI', 9)):
+              for n, letter in enumerate(word):
+                  for r, bits in enumerate(FONT[letter].split()):
+                      lit += [(top + r, 1 + n * 6 + c) for c, bit in enumerate(bits) if bit == '1']
+          lit.sort()
+          step = len(lit) / len(FLAG)
+          red = {lit[int((i + .5) * step)]: ch for i, ch in enumerate(FLAG)}
+          noise = (b'GET /files?name=../../../../etc/passwd HTTP/1.1\r\nHost: marvan\r\nUser-Agent: curious\r\n\r\n'
+                   b'HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\n\r\nNice try.\r\n\r\n') * 9
+          lit_set, dim, glow = set(lit), '', ''
+          for r in range(ROWS):
+              y = 10 + r * CH
+              for c in range(COLS):
+                  x, b = 4 + c * CW, f'{noise[r * COLS + c]:02x}'
+                  if (r, c) in lit_set:
+                      hot = (r, c) in red
+                      b = f'{ord(red[r, c]):02x}' if hot else b
+                      glow += (f'<g class="{"h" if hot else "l"}" style="--d:{.3 + c * .035 + (r % 3) * .05:.2f}s">'
+                               f'<rect x="{x - .5:g}" y="{y - .5:g}" width="23" height="20.5" fill="{RED if hot else VIOLET}"/>'
+                               + text(f'{x + 10.5:g}', y + 14, b, '#FFFFFF' if hot else '#7A4BC9', 13, 'text-anchor="middle"') + '</g>')
+                  else:
+                      dim += text(f'{x + 10.5:g}', y + 14, b, DIM, 13, 'text-anchor="middle"')
+          body = (dim + glow + f'<rect class="s" x="-90" y="10" width="90" height="338" fill="url(#g)"/>'
+                  f'<defs><linearGradient id="g"><stop stop-color="{VIOLET}" stop-opacity="0"/>'
+                  f'<stop offset="1" stop-color="{VIOLET}" stop-opacity=".35"/></linearGradient></defs>'
+                  + text(6, 388, TAGLINE, TEXT, 20) + text(6, 418, 'The red bytes hide a flag. Read it, then submit it below.', RED, 17))
+          save('hero', 436, body,
+               '.l,.h{animation:on .25s steps(3) var(--d) backwards}.h{animation:on .25s steps(3) var(--d) backwards,'
+               'hot 2.4s ease-in-out 2.5s infinite}.s{animation:scan 7s linear .2s infinite}'
+               '@keyframes on{from{opacity:0}}@keyframes hot{50%{opacity:.55}}'
+               '@keyframes scan{0%{transform:none}22%,100%{transform:translateX(1020px)}}')
 
-          # About
-          about = ['My field is cybersecurity. I practise on both the red team and blue team',
-                   'side, and web application security is my main focus. I also build backends',
-                   'with ASP.NET Core, so I know an application from the inside before I',
-                   'attack it.']
-          body = ''.join(text(38, 52 + i * 29, s, 19) for i, s in enumerate(about))
-          body += text(38, 212, 'What I build, and how I attack it', 26, bold=True)
-          save('about', 226, BG, body)
+          # whoami
+          body = ''.join(text(6, 30 + i * 32, k, VIOLET) + text(130, 30 + i * 32, v) for i, (k, v) in enumerate(ABOUT))
+          save('whoami', 14 + len(ABOUT) * 32, body)
 
-          # Projects
-          projects = [('Simple_Mac_Changer', 'Changes the MAC address of a Linux network interface'),
-                      ('Password-Generator', 'Generates random passwords to the length you pick'),
-                      ('ChordTeacher', 'Teaches guitar chords live with image processing'),
-                      ('MMS_Mail_Sender', 'Emails a list of addresses, pausing between messages')]
-          save('projects', 70, PANEL, text(38, 52, 'Projects', 26, bold=True))
-          for i, (name, what) in enumerate(projects, 1):
-              line = '<path d="M38 .5H802" stroke="#4A2D6B"/>' if i > 1 else ''
-              save(f'project-{i}', 58, PANEL, line + text(38, 36, name, 19, VIOLET, True) + text(290, 36, what))
+          # nmap
+          heads = zip((6, 130, 220, 400), ('PORT', 'STATE', 'SERVICE', 'VERSION'))
+          body = ''.join(text(x, 28, h, MUTED, 15) for x, h in heads)
+          for i, (port, service, version, color) in enumerate(PORTS):
+              y = 60 + i * 31
+              body += (f'<g class="r" style="--d:{.4 + i * .18:.2f}s">' + text(6, y, f'{port}/tcp', MUTED) + text(130, y, 'open', color)
+                       + text(220, y, service, color) + text(400, y, version) + '</g>')
+          save('nmap', 48 + len(PORTS) * 31, body, '.r{animation:on .01s linear var(--d) backwards}@keyframes on{from{opacity:0}}')
 
-          # Right now
-          now = [('Building', 'A lightweight intrusion detection model for IoT, my graduation project'),
-                 ('Writing', 'A web security series on Medium, including path traversal'),
-                 ('Training', 'On TryHackMe, aiming for the BSCP and CPTS certifications')]
-          body = text(38, 56, 'Right now', 26, bold=True)
-          for i, (k, v) in enumerate(now):
-              body += text(38, 98 + i * 36, k, 18, VIOLET, True) + text(150, 98 + i * 36, v)
-          save('now', 200, BG, body)
+          # projects
+          for i, (name, what) in enumerate(PROJECTS, 1):
+              save(f'project-{i}', 46, f'<path d="M6 45.5H834" stroke="{LINE}"/>' + text(6, 30, name, VIOLET) + text(220, 30, what)
+                   + f'<path d="M820 19l6 6-6 6" fill="none" stroke="{MUTED}" stroke-width="2"/>')
 
-          # Contributions
+          # submit button
+          save('submit', 62, f'<rect x="6" y="8" width="226" height="44" rx="5" fill="{RED}"/>'
+               + text(119, 36, 'Submit the flag', '#FFFFFF', 18, 'text-anchor="middle" font-weight="700"'))
+
+          # flag submissions and scoreboard
+          board = OUT / 'solvers.json'
+          solvers = json.loads(board.read_text()) if board.exists() else []
+          if env.get('ISSUE'):
+              right = env['GUESS'].strip() == FLAG
+              if right and env['PLAYER'] not in solvers:
+                  solvers.append(env['PLAYER'])
+              issue = f'repos/{env["REPO"]}/issues/{env["ISSUE"]}'
+              api(issue + '/comments', {'body': 'Correct. Your name is going on the scoreboard, it takes about a minute.' if right else
+                                        'Not this one. Each red byte is one ASCII character, read left to right and top to bottom.'})
+              api(issue, {'state': 'closed', 'title': 'Flag solved' if right else 'Wrong flag'}, 'PATCH')
+          board.write_text(json.dumps(solvers))
+          count = len(solvers)
+          body = text(6, 30, 'Solved by', MUTED)
+          body += text(130, 30, 'Nobody yet. Be the first.' if not count else f'{count} {"person" if count == 1 else "people"}')
+          for i, name in enumerate(reversed(solvers[-5:])):
+              body += text(6, 64 + i * 30, f'#{count - i}', RED) + text(130, 64 + i * 30, name)
+          save('scoreboard', 46 + min(count, 5) * 30, body)
+
+          # contributions
           query = ('query($login:String!){user(login:$login){contributionsCollection{contributionCalendar{'
                    'totalContributions weeks{contributionDays{contributionCount contributionLevel date weekday}}}}}}')
-          req = urllib.request.Request(
-              'https://api.github.com/graphql',
-              data=json.dumps({'query': query, 'variables': {'login': os.environ['LOGIN']}}).encode(),
-              headers={'Authorization': 'bearer ' + os.environ['TOKEN'], 'User-Agent': 'profile'})
-          with urllib.request.urlopen(req, timeout=30) as r:
-              cal = json.load(r)['data']['user']['contributionsCollection']['contributionCalendar']
-
-          total = cal['totalContributions']
-          body = text(38, 56, 'Contributions', 26, bold=True)
-          body += text(38, 86, f'{total:,} in the last year', 17, MUTED)
+          cal = api('graphql', {'query': query, 'variables': {'login': env['LOGIN']}})
+          cal = cal['data']['user']['contributionsCollection']['contributionCalendar']
+          levels = {'NONE': '#1B212C', 'FIRST_QUARTILE': '#4A2F80', 'SECOND_QUARTILE': '#7448C4',
+                    'THIRD_QUARTILE': VIOLET, 'FOURTH_QUARTILE': RED}
+          body = text(6, 28, f'{cal["totalContributions"]:,} contributions in the last year')
           month, last_x = None, -99
           for w, week in enumerate(cal['weeks']):
-              x = 38 + w * 14.5
-              first = datetime.date.fromisoformat(week['contributionDays'][0]['date'])
+              x, days = 6 + w * 15.6, week['contributionDays']
+              first = datetime.date.fromisoformat(days[0]['date'])
               if first.month != month:
-                  if month is not None and x - last_x > 30 and x < 785:
-                      body += text(f'{x:g}', 120, first.strftime('%b'), 14, MUTED)
+                  if month is not None and x - last_x > 32 and x < 800:
+                      body += text(f'{x:g}', 58, first.strftime('%b'), MUTED, 14)
                       last_x = x
                   month = first.month
-              for d in week['contributionDays']:
-                  body += (f'<rect x="{x:g}" y="{130 + d["weekday"] * 14.5:g}" width="11.5" height="11.5" rx="2" '
-                           f'fill="{LEVELS[d["contributionLevel"]]}"><title>{d["date"]}: {d["contributionCount"]}</title></rect>')
-          body += text(38, 262, 'Less', 14, MUTED)
-          for i, c in enumerate(LEVELS.values()):
-              body += f'<rect x="{76 + i * 16}" y="251" width="11.5" height="11.5" rx="2" fill="{c}"/>'
-          body += text(162, 262, 'More', 14, MUTED)
-          save('contributions', 290, PANEL, body, last=True)
+              body += ''.join(
+                  f'<rect x="{x:g}" y="{68 + d["weekday"] * 15.6:g}" width="13" height="13" rx="2" fill="{levels[d["contributionLevel"]]}"/>'
+                  for d in days)
+          save('contributions', 186, body)
+
+          # README
+          def img(name, alt):
+              return f'<img align="top" src="./assets/{name}.svg" width="100%" alt="{escape(alt)}" />'
+
+          def fold(command, what, inner, is_open=False):
+              return (f'<details{" open" if is_open else ""}>\n<summary><code>{command}</code> {what}</summary>\n'
+                      f'{inner}\n</details>\n')
+
+          owner = f'https://github.com/{env["LOGIN"]}'
+          submit = (f'https://github.com/{env["REPO"]}/issues/new?title=flag%7B...%7D'
+                    '&body=Replace+the+title+with+the+flag+you+found%2C+then+create+the+issue.')
+          Path('README.md').write_text('\n'.join([
+              '<!-- Generated by .github/workflows/profile.yml. Edit your details there. -->',
+              img('hero', 'Marvan Alawi, written in the bytes of a hex dump. ' + TAGLINE), '',
+              fold('whoami', 'About me', img('whoami', '. '.join(f'{k}: {v}' for k, v in ABOUT)), True),
+              fold('nmap -sV marvan', 'What I work with', img('nmap', '. '.join(f'{p[1]}: {p[2]}' for p in PORTS)), True),
+              fold('ls ~/projects', 'Things I have built', '\n'.join(
+                  f'<a href="{owner}/{n}">{img(f"project-{i}", f"{n}: {w}")}</a>' for i, (n, w) in enumerate(PROJECTS, 1))),
+              fold('git log --graph', 'My contributions', img('contributions', 'My GitHub contributions in the last year'), True),
+              fold('./submit_flag', 'Solve the hex dump', '\n'.join([
+                  f'<a href="{submit}">{img("submit", "Submit the flag")}</a>',
+                  img('scoreboard', 'Solved by: ' + (', '.join(solvers[-5:]) or 'nobody yet')),
+                  '<details>\n<summary>Need a hint?</summary>\n<br/>',
+                  'Each red byte is one ASCII character written in hex. Read them left to right, top to bottom.',
+                  '</details>']), True)]), encoding='utf-8')
+
+          for old in ('about', 'stack', 'projects', 'now'):
+              (OUT / f'{old}.svg').unlink(missing_ok=True)
 
       - name: Save changes
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add assets
+          git add -A assets README.md
           git diff --cached --quiet && exit 0
-          git commit -m 'Update profile panels'
+          git commit -m 'Update profile'
           git pull --rebase
           git push

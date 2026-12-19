@@ -41,11 +41,11 @@ jobs:
 
           THEME = 'red'  # 'red' or 'blue'
 
-          BG, DIM, LINE, TEXT, MUTED = '#0D1117', '#262B33', '#262B33', '#F0F3F6', '#8D96A0'
-          # main colour, hex text inside the name, contribution shades from low to high
-          ACCENT, INK, SHADES = {
-              'red': ('#F02548', '#A80D2B', ('#4A0F1C', '#7F1229', '#B41435', '#FF3355')),
-              'blue': ('#1F7BFF', '#1257BD', ('#0F2A52', '#124488', '#1A62CC', '#4C9AFF')),
+          BG, TEXT, MUTED, EMPTY = '#0D1117', '#FFFFFF', '#8D96A0', '#1B2028'
+          # main colour, bits on the colour field, bits inside the logo, contribution shades from low to high
+          ACCENT, FIELD, INK, SHADES = {
+              'red': ('#FF0F2F', '#D10620', '#3D0710', ('#5C0A18', '#990F26', '#D1112E', '#FF2E4A')),
+              'blue': ('#0A5CFF', '#0549D6', '#071F52', ('#0B2A66', '#0B43A8', '#0A55E6', '#3D82FF')),
           }[THEME]
           FLAG = bytes.fromhex('666c61677b695f726561645f7468655f6865787d').decode()
           env = os.environ
@@ -53,22 +53,23 @@ jobs:
           OUT.mkdir(exist_ok=True)
 
           # ---------- Edit your details here ----------
-          TAGLINE = 'Cybersecurity. Red team, blue team, web application security.'
-          ABOUT = [('role', 'Cybersecurity, red and blue team'),
+          TAGLINE = 'Dijital dünyana şekil kat.'
+          ABOUT = [('name', 'Marvan Alawi'),
+                   ('role', 'Cybersecurity, red and blue team'),
                    ('focus', 'Web application security'),
                    ('building', 'Intrusion detection for IoT devices, my graduation project'),
                    ('writing', 'A web security series on Medium'),
                    ('training', 'TryHackMe, aiming for BSCP and CPTS'),
                    ('based in', 'Turkey')]
-          # port, service, version, colour
-          PORTS = [('80', 'web-attacks', 'Path traversal, HTML injection', ACCENT),
-                   ('443', 'red-team', 'Burp Suite, Kali Linux, bWAPP', ACCENT),
-                   ('514', 'blue-team', 'Intrusion detection, machine learning', ACCENT),
-                   ('1433', 'mssql', 'Entity Framework Core', TEXT),
-                   ('5000', 'backend', 'ASP.NET Core, C#, Clean Architecture', TEXT),
-                   ('5672', 'rabbitmq', 'Messaging', TEXT),
-                   ('6379', 'redis', 'Caching', TEXT),
-                   ('9200', 'elasticsearch', 'Search', TEXT)]
+          # port, service, version, highlighted
+          PORTS = [('80', 'web-attacks', 'Path traversal, HTML injection', True),
+                   ('443', 'red-team', 'Burp Suite, Kali Linux, bWAPP', True),
+                   ('514', 'blue-team', 'Intrusion detection, machine learning', True),
+                   ('1433', 'mssql', 'Entity Framework Core', False),
+                   ('5000', 'backend', 'ASP.NET Core, C#, Clean Architecture', False),
+                   ('5672', 'rabbitmq', 'Messaging', False),
+                   ('6379', 'redis', 'Caching', False),
+                   ('9200', 'elasticsearch', 'Search', False)]
           PROJECTS = [('Simple_Mac_Changer', 'Changes the MAC address of a Linux interface'),
                       ('Password-Generator', 'Generates random passwords to your length'),
                       ('ChordTeacher', 'Teaches guitar chords with live image processing'),
@@ -90,99 +91,81 @@ jobs:
                   f'<style>{css}@media(prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style>'
                   f'<rect width="840" height="{height}" fill="{BG}"/>{body}</svg>', encoding='utf-8')
 
-          # Hero: a hex dump whose lit bytes draw the name and whose white bytes hide the flag
-          FONT = {'M': '10001 11011 10101 10101 10001 10001 10001', 'A': '01110 10001 10001 11111 10001 10001 10001',
-                  'R': '11110 10001 10001 11110 10100 10010 10001', 'V': '10001 10001 10001 10001 10001 01010 00100',
-                  'N': '10001 11001 10101 10011 10001 10001 10001', 'L': '10000 10000 10000 10000 10000 10000 11111',
-                  'W': '10001 10001 10001 10101 10101 11011 10001', 'I': '11111 00100 00100 00100 00100 00100 11111'}
-          COLS, ROWS, CW, CH = 37, 17, 22.5, 20
-          lit = []
-          for word, top in (('MARVAN', 1), ('ALAWI', 9)):
-              for n, letter in enumerate(word):
-                  for r, bits in enumerate(FONT[letter].split()):
-                      lit += [(top + r, 1 + n * 6 + c) for c, bit in enumerate(bits) if bit == '1']
-          lit.sort()
-          step = len(lit) / len(FLAG)
-          red = {lit[int((i + .5) * step)]: ch for i, ch in enumerate(FLAG)}
-          noise = (b'GET /files?name=../../../../etc/passwd HTTP/1.1\r\nHost: marvan\r\nUser-Agent: curious\r\n\r\n'
-                   b'HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\n\r\nNice try.\r\n\r\n') * 9
-          lit_set, dim, glow = set(lit), '', ''
-          for r in range(ROWS):
-              y = 10 + r * CH
-              for c in range(COLS):
-                  x, b = 4 + c * CW, f'{noise[r * COLS + c]:02x}'
-                  if (r, c) in lit_set:
-                      hot = (r, c) in red
-                      b = f'{ord(red[r, c]):02x}' if hot else b
-                      glow += (f'<g class="{"h" if hot else "l"}" style="--d:{.3 + c * .035 + (r % 3) * .05:.2f}s">'
-                               f'<rect x="{x - .5:g}" y="{y - .5:g}" width="23" height="20.5" fill="{"#FFFFFF" if hot else ACCENT}"/>'
-                               + text(f'{x + 10.5:g}', y + 14, b, '#0D1117' if hot else INK, 13, 'text-anchor="middle"' + (' font-weight="700"' if hot else '')) + '</g>')
-                  else:
-                      dim += text(f'{x + 10.5:g}', y + 14, b, DIM, 13, 'text-anchor="middle"')
-          body = (dim + glow + f'<rect class="s" x="-90" y="10" width="90" height="338" fill="url(#g)"/>'
-                  f'<defs><linearGradient id="g"><stop stop-color="{ACCENT}" stop-opacity="0"/>'
-                  f'<stop offset="1" stop-color="{ACCENT}" stop-opacity=".35"/></linearGradient></defs>'
-                  + text(6, 388, TAGLINE, TEXT, 20) + text(6, 418, 'The white bytes hide a flag. Read it, then submit it below.', ACCENT, 17))
-          save('hero', 436, body,
-               '.l,.h{animation:on .25s steps(3) var(--d) backwards}.h{animation:on .25s steps(3) var(--d) backwards,'
-               'hot 2.4s ease-in-out 2.5s infinite}.s{animation:scan 7s linear .2s infinite}'
-               '@keyframes on{from{opacity:0}}@keyframes hot{50%{opacity:.55}}'
-               '@keyframes scan{0%{transform:none}22%,100%{transform:translateX(1020px)}}')
+          def heading(y, command):
+              w = len(command) * 13.4 + 34
+              return (f'<path d="M0 {y}H{w + 22:g}L{w:g} {y + 42}H0Z" fill="{ACCENT}"/>'
+                      f'<path d="M{w + 36:g} {y}H{w + 58:g}L{w + 36:g} {y + 42}H{w + 14:g}Z" fill="{ACCENT}"/>'
+                      + text(16, y + 29, command, BG, 23, 'font-weight="700"'))
 
-          # Logo: the Shekil Co. mark written out in bits, row by row, on a loop
-          LW, LH, WORD, WIDE, PH = 164, 60, 37, 210, 66
+          # Hero: the Shekil Co. logo punched out of a solid field of bits
+          LW, LH, WIDE, ROWS = 164, 60, 210, 79
           logo = zlib.decompress(base64.b64decode(
               'eNrd00FywyAMAEBRDhzpD/iJ6bN6MmRyyLfo5CN0+gF6Kp1hrEoYxyShk56rk73GIEsyAIXFBAoxQx8WIyPicoOaEcOO7oJxhLnH0LDs'
               'yHuZ33F5iP4OBaMdIYW+wW2bAdouJbmheYxtKz1aqbuCqP31K/QjDHdIX5Iaph45fO3qXzHeIlyh2tA9QrkV3XUTIja8Gpsh2hHKNhxb'
               'Yf5JyNDf1L5kUO95b0WPYq2IxWND+UYP1na6C4LI9F7tx/wkPxNMDU14kcQzyK8i0Gd7oj0tjQ7V1XkaWYUxz2pFx/3Pssz6HHNhnAEW'
               'yz+aTJM5pO/UsBhP7TkSYsK4osiaUrXnFevKqaH+YIyY14MqPite6WGpB9EhxRzCbAjpYakpmfe02FNEPojztCou/CM5VMlySpLQnAjp'
               'whQVZRZxAgev6hgm+h6QUYQfW6aA/g=='))
-          stride = (LW + 7) // 8
-
-          bits, body, left = random.Random(7), '', (WIDE - LW) // 2
-          for r in range(PH):
+          stride, left, top, bits = (LW + 7) // 8, (WIDE - LW) // 2, 6, random.Random(7)
+          field, shape = '', ''
+          for r in range(ROWS):
               runs = []
               for c in range(WIDE):
-                  color = DIM
-                  x, row = c - left, r - 3
-                  if 0 <= x < LW and 0 <= row < LH and logo[row * stride + x // 8] >> (7 - x % 8) & 1:
-                      color = ACCENT if row < WORD else TEXT
-                  if not runs or runs[-1][0] != color:
-                      runs.append([color, ''])
+                  x, row = c - left, r - top
+                  on = 0 <= x < LW and 0 <= row < LH and logo[row * stride + x // 8] >> (7 - x % 8) & 1
+                  if not runs or runs[-1][0] != on:
+                      runs.append([on, '', c])
                   runs[-1][1] += bits.choice('01')
-              y = 6 + r * 6.4
-              body += (f'<text y="{y + 5.6:.1f}" textLength="840" font-size="6.9" font-weight="700">'
-                       + ''.join(f'<tspan fill="{color}">{run}</tspan>' for color, run in runs) + '</text>'
-                       f'<rect class="c" y="{y:.1f}" width="840" height="6.6" fill="{BG}" style="--d:{r * .055:.2f}s"/>')
-          body += f'<rect class="p" y="4" width="840" height="3" fill="{ACCENT}"/>'
-          save('logo', 474, body + text(420, 458, 'Dijital dünyana şekil kat.', TEXT, 20, 'text-anchor="middle"'),
-               '.c{transform:scaleX(0);transform-origin:840px 0;animation:bits 16s linear var(--d) 3 backwards}'
-               '.p{opacity:0;animation:head 16s linear 3}'
-               '@keyframes bits{0%{transform:scaleX(1)}2%,70%{transform:scaleX(0)}72%,100%{transform:scaleX(1)}}'
-               f'@keyframes head{{0%{{opacity:1;transform:none}}23%{{opacity:1;transform:translateY(422px)}}'
-               f'24%,100%{{opacity:0;transform:translateY(422px)}}}}')
+              field += f'<text y="{r * 6.4 + 5.6:.1f}" textLength="840" font-size="6.9" font-weight="700" fill="{FIELD}">{"".join(x[1] for x in runs)}</text>'
+              for on, run, c in runs:
+                  if on:
+                      shape += f'<path d="M{c * 4} {r * 6.4:.1f}h{len(run) * 4}v6.6h-{len(run) * 4}z" fill="{BG}"/>'
+                      shape += (f'<text x="{c * 4}" y="{r * 6.4 + 5.6:.1f}" textLength="{len(run) * 4}" font-size="6.9" '
+                                f'font-weight="700" fill="{INK}">{run}</text>')
+          shape += text(420, 468, TAGLINE, BG, 25, 'text-anchor="middle" font-weight="700"')
+          bands = ((0, 110), (110, 70), (180, 120), (300, 60), (360, 150))
+          clips = ''.join(f'<clipPath id="b{i}"><rect x="-60" y="{y}" width="960" height="{h}"/></clipPath>' for i, (y, h) in enumerate(bands))
+          hexed = ''.join(text(22 + i * 40.6, 562, f'{ord(ch):02x}', TEXT, 22, 'font-weight="700"') for i, ch in enumerate(FLAG))
+          save('hero', 606,
+               f'<defs>{clips}<clipPath id="cut"><path d="M0 0H840V470L800 506H0Z"/></clipPath><g id="logo">{shape}</g></defs>'
+               f'<g clip-path="url(#cut)"><rect width="840" height="506" fill="{ACCENT}"/>{field}'
+               + ''.join(f'<g class="g{i}"><g clip-path="url(#b{i})"><use href="#logo"/></g></g>' for i in range(len(bands)))
+               + f'<g class="cover"><rect y="506" width="840" height="520" fill="{BG}"/><rect y="500" width="840" height="7" fill="#FFFFFF"/></g></g>'
+               + hexed + text(22, 594, 'These bytes are a flag. Decode them, then submit it below.', ACCENT, 17, 'font-weight="700"'),
+               '.cover{transform:translateY(10px);animation:flood 1.6s cubic-bezier(.7,0,.2,1) .3s backwards}'
+               '@keyframes flood{from{transform:translateY(-507px)}to{transform:translateY(10px)}}'
+               + ''.join(f'.g{i}{{animation:j{i} 5s steps(1) 2.4s infinite}}@keyframes j{i}{{0%{{transform:translateX({a}px)}}'
+                         f'2%{{transform:translateX({b}px)}}4%{{transform:translateX({c}px)}}6%,100%{{transform:none}}}}'
+                         for i, (a, b, c) in enumerate(((-14, 8, 0), (34, -20, 6), (-8, 0, -30), (-40, 26, 0), (12, -10, 4)))))
 
           # whoami
-          body = ''.join(text(6, 30 + i * 32, k, ACCENT) + text(130, 30 + i * 32, v) for i, (k, v) in enumerate(ABOUT))
-          save('whoami', 14 + len(ABOUT) * 32, body)
+          body = heading(26, '$ whoami')
+          for i, (k, v) in enumerate(ABOUT):
+              body += text(16, 108 + i * 35, k, ACCENT, 19, 'font-weight="700"') + text(150, 108 + i * 35, v, TEXT, 19)
+          save('whoami', 92 + len(ABOUT) * 35, body)
 
           # nmap
-          heads = zip((6, 130, 220, 400), ('PORT', 'STATE', 'SERVICE', 'VERSION'))
-          body = ''.join(text(x, 28, h, MUTED, 15) for x, h in heads)
-          for i, (port, service, version, color) in enumerate(PORTS):
-              y = 60 + i * 31
-              body += (f'<g class="r" style="--d:{.4 + i * .18:.2f}s">' + text(6, y, f'{port}/tcp', MUTED) + text(130, y, 'open', color)
-                       + text(220, y, service, color) + text(400, y, version) + '</g>')
-          save('nmap', 48 + len(PORTS) * 31, body, '.r{animation:on .01s linear var(--d) backwards}@keyframes on{from{opacity:0}}')
+          body = heading(26, '$ nmap -sV marvan')
+          body += ''.join(text(x, 104, h, MUTED, 15) for x, h in ((16, 'PORT'), (130, 'STATE'), (230, 'SERVICE'), (400, 'VERSION')))
+          for i, (port, service, version, hot) in enumerate(PORTS):
+              y = 138 + i * 36
+              bold = 'font-weight="700"'
+              body += f'<g class="r" style="--d:{.4 + i * .14:.2f}s">'
+              if hot:
+                  body += f'<path d="M130 {y - 19}H200L188 {y + 7}H118Z" fill="{ACCENT}"/>'
+              body += (text(16, y, f'{port}/tcp', MUTED) + text(138 if hot else 130, y, 'open', BG if hot else TEXT, 17, bold if hot else '')
+                       + text(230, y, service, ACCENT if hot else TEXT, 17, bold if hot else '') + text(400, y, version) + '</g>')
+          save('nmap', 122 + len(PORTS) * 36, body, '.r{animation:on .01s linear var(--d) backwards}@keyframes on{from{opacity:0}}')
 
           # projects
+          save('projects', 76, heading(26, '$ ls ~/projects'))
           for i, (name, what) in enumerate(PROJECTS, 1):
-              save(f'project-{i}', 46, f'<path d="M6 45.5H834" stroke="{LINE}"/>' + text(6, 30, name, ACCENT) + text(220, 30, what)
-                   + f'<path d="M820 19l6 6-6 6" fill="none" stroke="{MUTED}" stroke-width="2"/>')
+              save(f'project-{i}', 58, f'<path d="M0 6H10L0 52Z" fill="{ACCENT}"/><path d="M0 57.5H840" stroke="{EMPTY}"/>'
+                   + text(24, 36, name, TEXT, 19, 'font-weight="700"') + text(250, 36, what, MUTED)
+                   + f'<path d="M816 22l8 8-8 8" fill="none" stroke="{ACCENT}" stroke-width="3"/>')
 
           # submit button
-          save('submit', 62, f'<rect x="6" y="8" width="226" height="44" rx="5" fill="{ACCENT}"/>'
-               + text(119, 36, 'Submit the flag', '#FFFFFF', 18, 'text-anchor="middle" font-weight="700"'))
+          save('submit', 158, heading(26, '$ ./submit_flag') + f'<path d="M42 92H372L346 148H16Z" fill="{TEXT}"/>'
+               + text(194, 128, 'Submit the flag', BG, 24, 'text-anchor="middle" font-weight="700"'))
 
           # flag submissions and scoreboard
           board = OUT / 'solvers.json'
@@ -193,15 +176,15 @@ jobs:
                   solvers.append(env['PLAYER'])
               issue = f'repos/{env["REPO"]}/issues/{env["ISSUE"]}'
               api(issue + '/comments', {'body': 'Correct. Your name is going on the scoreboard, it takes about a minute.' if right else
-                                        'Not this one. Each white byte is one ASCII character, read left to right and top to bottom.'})
+                                        'Not this one. Each byte is one ASCII character written in hex, read left to right.'})
               api(issue, {'state': 'closed', 'title': 'Flag solved' if right else 'Wrong flag'}, 'PATCH')
           board.write_text(json.dumps(solvers))
           count = len(solvers)
-          body = text(6, 30, 'Solved by', MUTED)
-          body += text(130, 30, 'Nobody yet. Be the first.' if not count else f'{count} {"person" if count == 1 else "people"}')
+          body = text(16, 30, 'Solved by', MUTED)
+          body += text(150, 30, 'Nobody yet. Be the first.' if not count else f'{count} {"person" if count == 1 else "people"}')
           for i, name in enumerate(reversed(solvers[-5:])):
-              body += text(6, 64 + i * 30, f'#{count - i}', ACCENT) + text(130, 64 + i * 30, name)
-          save('scoreboard', 46 + min(count, 5) * 30, body)
+              body += text(16, 64 + i * 30, f'#{count - i}', ACCENT, 17, 'font-weight="700"') + text(150, 64 + i * 30, name)
+          save('scoreboard', 50 + min(count, 5) * 30, body)
 
           # contributions
           query = ('query($login:String!){user(login:$login){contributionsCollection{contributionCalendar{'
@@ -209,49 +192,43 @@ jobs:
           cal = api('graphql', {'query': query, 'variables': {'login': env['LOGIN']}})
           cal = cal['data']['user']['contributionsCollection']['contributionCalendar']
           levels = dict(zip(('NONE', 'FIRST_QUARTILE', 'SECOND_QUARTILE', 'THIRD_QUARTILE', 'FOURTH_QUARTILE'),
-                            ('#1B2028',) + SHADES))
-          body = text(6, 28, f'{cal["totalContributions"]:,} contributions in the last year')
+                            (EMPTY,) + SHADES))
+          body = heading(26, '$ git log --graph') + text(16, 104, f'{cal["totalContributions"]:,} contributions in the last year')
           month, last_x = None, -99
           for w, week in enumerate(cal['weeks']):
-              x, days = 6 + w * 15.6, week['contributionDays']
+              x, days = 16 + w * 15.3, week['contributionDays']
               first = datetime.date.fromisoformat(days[0]['date'])
               if first.month != month:
                   if month is not None and x - last_x > 32 and x < 812:
-                      body += text(f'{x:g}', 58, first.strftime('%b'), MUTED, 14)
+                      body += text(f'{x:g}', 132, first.strftime('%b'), MUTED, 14)
                       last_x = x
                   month = first.month
               body += ''.join(
-                  f'<rect x="{x:g}" y="{68 + d["weekday"] * 15.6:g}" width="13" height="13" rx="2" fill="{levels[d["contributionLevel"]]}"/>'
+                  f'<rect x="{x:g}" y="{142 + d["weekday"] * 15.3:g}" width="12.8" height="12.8" rx="2" fill="{levels[d["contributionLevel"]]}"/>'
                   for d in days)
-          save('contributions', 186, body)
+          save('contributions', 256, body)
 
           # README
           def img(name, alt):
               return f'<img align="top" src="./assets/{name}.svg?v={env["RUN"]}" width="100%" alt="{escape(alt)}" />'
-
-          def fold(command, what, inner, is_open=False):
-              return (f'<details{" open" if is_open else ""}>\n<summary><code>{command}</code> {what}</summary>\n'
-                      f'{inner}\n</details>\n')
 
           owner = f'https://github.com/{env["LOGIN"]}'
           submit = (f'https://github.com/{env["REPO"]}/issues/new?title=flag%7B...%7D'
                     '&body=Replace+the+title+with+the+flag+you+found%2C+then+create+the+issue.')
           Path('README.md').write_text('\n'.join([
               '<!-- Generated by .github/workflows/profile.yml. Edit your details there. -->',
-              img('hero', 'Marvan Alawi, written in the bytes of a hex dump. ' + TAGLINE), '',
-              fold('whoami', 'About me', img('logo', 'Shekil Co. logo drawn in ones and zeros. Dijital dünyana şekil kat.') + '\n' + img('whoami', '. '.join(f'{k}: {v}' for k, v in ABOUT)), True),
-              fold('nmap -sV marvan', 'What I work with', img('nmap', '. '.join(f'{p[1]}: {p[2]}' for p in PORTS)), True),
-              fold('ls ~/projects', 'Things I have built', '\n'.join(
-                  f'<a href="{owner}/{n}">{img(f"project-{i}", f"{n}: {w}")}</a>' for i, (n, w) in enumerate(PROJECTS, 1))),
-              fold('git log --graph', 'My contributions', img('contributions', 'My GitHub contributions in the last year'), True),
-              fold('./submit_flag', 'Solve the hex dump', '\n'.join([
-                  f'<a href="{submit}">{img("submit", "Submit the flag")}</a>',
-                  img('scoreboard', 'Solved by: ' + (', '.join(solvers[-5:]) or 'nobody yet')),
-                  '<details>\n<summary>Need a hint?</summary>\n<br/>',
-                  'Each white byte is one ASCII character written in hex. Read them left to right, top to bottom.',
-                  '</details>']), True)]), encoding='utf-8')
+              '<p>',
+              img('hero', 'Shekil Co. ' + TAGLINE + ' Under the logo is a flag written in hex.'),
+              img('whoami', '. '.join(f'{k}: {v}' for k, v in ABOUT)),
+              img('nmap', 'What I work with. ' + '. '.join(f'{p[1]}: {p[2]}' for p in PORTS)),
+              img('projects', 'Projects'),
+              *(f'<a href="{owner}/{n}">{img(f"project-{i}", f"{n}: {w}")}</a>' for i, (n, w) in enumerate(PROJECTS, 1)),
+              img('contributions', 'My GitHub contributions in the last year'),
+              f'<a href="{submit}">{img("submit", "Submit the flag")}</a>',
+              img('scoreboard', 'Solved by: ' + (', '.join(solvers[-5:]) or 'nobody yet')),
+              '</p>']), encoding='utf-8')
 
-          for old in ('portrait', 'about', 'stack', 'projects', 'now'):
+          for old in ('portrait', 'logo', 'about', 'stack', 'now'):
               (OUT / f'{old}.svg').unlink(missing_ok=True)
 
       - name: Save changes
